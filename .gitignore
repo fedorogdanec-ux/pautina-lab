@@ -1,0 +1,25 @@
+# Build outputs
+build/
+.gradle/
+out/
+
+# Local runtime data
+run/
+logs/
+artifacts/
+*.log
+*.tmp
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+
+# IDE and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
