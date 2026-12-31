@@ -14,7 +14,7 @@ GitHub stores documentation and workflow definitions. GitHub Actions performs bu
 
 The manual workflow `.github/workflows/forge-client-smoke.yml` builds the current Music For All source archive and launches a Forge 1.20.1 client with HeadlessMC and MC-Runtime-Test.
 
-The current scenario is a client boot/load check in a temporary single-player world. It is not yet a multiplayer integration test. The runner is temporary and exists only while the Actions job is active.
+The current scenario is a client boot/load check in a temporary single-player world. The workflow builds the mod and stages its four required runtime libraries. A second attempt confirmed that every required mod reached Forge's `DONE` state, but MC-Runtime-Test stopped when Forge displayed a loading warning for the mod JAR's missing `pack.mcmeta`. The workflow now adds resource-pack metadata only to the temporary CI copy of the built JAR; the source archive and original build output are not changed. The runner is temporary and exists only while the Actions job is active.
 
 ### 3. Test server
 
@@ -31,8 +31,8 @@ The next client-side component must be compatible with Forge 1.20.1 and provide 
 | GitHub repository | Created; public |
 | Project documentation | Initial architecture and security notes |
 | Repository validation | Workflow added; first run succeeded |
-| Mod build in Pautina Lab | Configured in client smoke workflow; not yet executed there |
-| Forge 1.20.1 client smoke test | First run built the mod; client launch failed due to missing runtime dependencies. Workflow updated; follow-up run pending |
+| Mod build in Pautina Lab | Successful in the client smoke workflow |
+| Forge 1.20.1 client smoke test | Mod and all dependencies loaded (`DONE`); MC-Runtime-Test stopped on Forge's resource warning screen. CI-only pack metadata fix added; next run pending |
 | Test server integration | Not configured |
 | GUI and audio automation | Not implemented |
 | Automated multiplayer tests | Not implemented |
