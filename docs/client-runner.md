@@ -26,15 +26,17 @@ The workflow is manual by design. It does not keep a machine running between tes
 
 ## First-run finding
 
-The first run built Music For All but Forge rejected startup because the four required libraries were missing. The next run downloaded the pinned library versions; the crash report then confirmed that Music For All and all four dependencies reached Forge's `DONE` state.
+The first run built Music For All but Forge rejected startup because the four required libraries were missing. The next run downloaded the pinned library versions; the crash report confirmed that Music For All and all four dependencies reached Forge's `DONE` state.
 
-That second run stopped because Forge displayed a warning screen for the mod JAR's missing `pack.mcmeta`. The `latest.log` line was `Missing metadata in pack mod:musicforall`. Forge 1.20.1 raises a `fml.modloading.brokenresources` warning for this condition, and MC-Runtime-Test currently treats any Forge `ErrorScreen` subclass—including this warning screen—as fatal. The workflow now adds a minimal valid 1.20.1 resource-pack metadata file to the CI copy of Music For All only. It does not alter the source archive or original compiled JAR.
+The second run then stopped on Forge's warning screen for the mod JAR's missing `pack.mcmeta` (`Missing metadata in pack mod:musicforall`). Forge 1.20.1 raises a `fml.modloading.brokenresources` warning for this condition, and MC-Runtime-Test currently treats any Forge `ErrorScreen` subclass—including this warning screen—as fatal. The workflow now adds a minimal valid 1.20.1 resource-pack metadata file to the CI copy of Music For All only. It does not alter the source archive or original compiled JAR.
 
-The second run also had no host audio device: OpenAL failed to open an output device and Minecraft disabled sounds/music. That is separate from the Forge warning screen. Actual audio-path testing will need a virtual audio backend or capture sink; a successful client boot alone will not prove audible playback.
+The third run succeeded. The log shows that the client entered its single-player world and reached `Running game tests...`; the runtime test then reported `TestFunctions: []`, so no actual GameTest methods are registered in Music For All yet. This confirms startup and world entry, not GUI automation or multiplayer behaviour.
+
+The GitHub runner has no host audio device. OpenAL fails to open an output device and Minecraft disables sounds/music. Actual audio-path testing will need a virtual audio backend or capture sink; a successful client boot alone does not prove audible playback.
 
 ## What this proves
 
-A successful follow-up run will verify that the current source archive builds, the resulting mod JAR and required runtime mods are staged, and a real Forge 1.20.1 client can load them and complete the MC-Runtime-Test smoke scenario.
+The successful smoke run verifies that the current source archive builds, the resulting mod JAR and required runtime mods are staged, and a real Forge 1.20.1 client can load them and enter a temporary single-player world under MC-Runtime-Test.
 
 ## What this does not prove yet
 
