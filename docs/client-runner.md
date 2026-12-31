@@ -7,6 +7,7 @@ The first on-demand client runner is a standard GitHub-hosted Ubuntu runner. Sin
 The workflow uses:
 
 - Java 17 and Gradle 8.8 to build the current Music For All source archive.
+- The four required runtime mods, downloaded from pinned Modrinth version IDs: Cloth Config 11.0.99, Otyacraft Engine 3.7.0-alpha.2, Architectury API 9.2.14, and Iam Music Player 3.22.0-alpha.5.
 - HeadlessMC to install and launch Minecraft Forge 1.20.1 in CI.
 - MC-Runtime-Test to start the client in a virtual display, load the mod, enter a temporary single-player world, and exit after its smoke check.
 - GitHub Actions artifacts for available diagnostics.
@@ -22,9 +23,15 @@ The MC-Runtime-Test action is pinned to commit `1b891c928eeadfcff3009fbb169b11e1
 
 The workflow is manual by design. It does not keep a machine running between test sessions.
 
+## First-run finding
+
+The first run successfully built Music For All and staged the JAR, but Forge rejected the client launch because the four mandatory runtime mods were not present in `run/mods`. The workflow now downloads pinned compatible files for those dependencies before launching the client. The follow-up run must pass before the client environment can be considered validated.
+
+The log also showed an expected authentication warning from the offline test identity; the client proceeded to mod loading. The fatal error in that first run was the missing dependency set, not the authentication warning.
+
 ## What this proves
 
-A successful run verifies that the current source archive builds, the resulting mod JAR is staged, and a real Forge 1.20.1 client can load the mod and complete the MC-Runtime-Test smoke scenario.
+A successful follow-up run will verify that the current source archive builds, the resulting mod JAR and required runtime mods are staged, and a real Forge 1.20.1 client can load them and complete the MC-Runtime-Test smoke scenario.
 
 ## What this does not prove yet
 
