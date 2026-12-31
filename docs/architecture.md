@@ -32,7 +32,7 @@ The next client-side component must be compatible with Forge 1.20.1 and provide 
 | Project documentation | Initial architecture and security notes |
 | Repository validation | Workflow added; first run succeeded |
 | Mod build in Pautina Lab | Configured in client smoke workflow; not yet executed there |
-| Forge 1.20.1 client smoke test | Workflow added; awaiting first run |
+| Forge 1.20.1 client smoke test | First run built the mod; client launch failed due to missing runtime dependencies. Workflow updated; follow-up run pending |
 | Test server integration | Not configured |
 | GUI and audio automation | Not implemented |
 | Automated multiplayer tests | Not implemented |
