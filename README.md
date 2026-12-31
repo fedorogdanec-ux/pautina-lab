@@ -8,7 +8,7 @@ Build a repeatable workflow to compile the mod, run automated checks, collect sa
 
 ## Current status
 
-The repository scaffold and the first GitHub Actions checks are in place. The first Forge 1.20.1 client run built Music For All successfully but stopped at Forge mod loading because runtime libraries were missing. The workflow now stages all four declared runtime dependencies; the follow-up run is in progress.
+The repository scaffold and validation workflow are in place. The Forge 1.20.1 workflow has successfully built Music For All and loaded it alongside all four declared dependencies. The latest client attempt exposed a harmless missing-resource-metadata warning that MC-Runtime-Test mistakes for a fatal screen; the workflow now adds test-only metadata to the CI copy of the JAR. A new run is pending.
 
 This repository is public. Never commit passwords, tokens, private server addresses, personal data, or other secrets.
 
@@ -33,7 +33,7 @@ This repository is public. Never commit passwords, tokens, private server addres
 - [x] Establish repository structure and initial documentation.
 - [x] Add a minimal repository validation workflow.
 - [x] Select an on-demand Forge 1.20.1 runner and add a manual smoke-test workflow.
-- [ ] Complete a Forge client smoke test with the required runtime libraries.
+- [ ] Complete a Forge client smoke test after suppressing the known resource-metadata warning in the CI-only mod copy.
 - [ ] Connect the test client to the separate test server.
 - [ ] Add targeted GUI, synchronization, and audio checks with sanitized reporting.
 
