@@ -1,0 +1,96 @@
+name: Forge 1.20.1 client smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  forge-client-smoke:
+    name: Build mod and boot Forge client
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out Pautina Lab
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out Music For All source archive
+        uses: actions/checkout@v4
+        with:
+          repository: fedorogdanec-ux/musicforall-mod-forge-1.20.1
+          ref: main
+          path: musicforall
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Extract the current source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s musicforall/musicforall_sources_v12.zip
+          unzip -q musicforall/musicforall_sources_v12.zip -d musicforall/extracted
+          test -d musicforall/extracted/mfa_work
+
+      - name: Build Music For All
+        working-directory: musicforall/extracted/mfa_work
+        run: gradle --no-daemon build
+
+      - name: Stage mod JAR for the test client
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p run/mods
+          mapfile -d '' jars < <(
+            find musicforall/extracted/mfa_work/build/libs \
+              -maxdepth 1 -type f -name '*.jar' \
+              ! -name '*-sources.jar' \
+              ! -name '*-javadoc.jar' \
+              -print0
+          )
+          if [ "${#jars[@]}" -eq 0 ]; then
+            echo "No runtime mod JAR found in build/libs." >&2
+            exit 1
+          fi
+          cp "${jars[@]}" run/mods/
+          echo "Staged mod JARs:"
+          ls -lh run/mods
+
+      - name: Launch Forge 1.20.1 with MC-Runtime-Test
+        # MC-Runtime-Test 5.1.0, pinned to its immutable Git commit.
+        uses: headlesshq/mc-runtime-test@1b891c928eeadfcff3009fbb169b11e15bfd29b5
+        with:
+          mc: '1.20.1'
+          modloader: forge
+          java: '17'
+          mc-runtime-test: forge
+          mc-runtime-test-version: latest
+          dummy-assets: 'false'
+          xvfb: 'true'
+          hmc-version: '3.0.0-RC9'
+          cache-mc: github
+
+      - name: Upload client and build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-1.20.1-smoke-diagnostics
+          path: |
+            run/logs/**
+            run/crash-reports/**
+            musicforall/extracted/mfa_work/build/reports/**
+          if-no-files-found: ignore
+          retention-days: 7
