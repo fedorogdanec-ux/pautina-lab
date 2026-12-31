@@ -1,0 +1,156 @@
+name: Forge GUI runner probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gui-probe:
+    name: Launch Forge and probe its window
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Pautina Lab
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out Music For All sources
+        uses: actions/checkout@v4
+        with:
+          repository: fedorogdanec-ux/musicforall-mod-forge-1.20.1
+          ref: main
+          path: musicforall
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Build Music For All
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q musicforall/musicforall_sources_v12.zip -d musicforall/extracted
+          gradle --no-daemon -p musicforall/extracted/mfa_work build
+          mkdir -p run/mods
+          find musicforall/extracted/mfa_work/build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec cp {} run/mods/ \;
+
+      - name: Add test-only resource metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mfa_jar="$(find run/mods -maxdepth 1 -name 'musicforall*.jar' -print -quit)"
+          test -n "$mfa_jar"
+          mkdir -p /tmp/mfa-pack-metadata
+          printf '%s\n' '{"pack":{"pack_format":15,"description":"Pautina GUI probe"}}' > /tmp/mfa-pack-metadata/pack.mcmeta
+          jar uf "$mfa_jar" -C /tmp/mfa-pack-metadata pack.mcmeta
+
+      - name: Download required mod dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          download_modrinth_version() {
+            local version_id="$1" output_name="$2" json url
+            json="$(curl --fail --silent --show-error --location --retry 3 "https://api.modrinth.com/v2/version/$version_id")"
+            url="$(printf '%s' "$json" | jq -er '[.files[] | select(.primary == true)][0].url')"
+            curl --fail --show-error --location --retry 3 "$url" -o "run/mods/$output_name"
+          }
+          download_modrinth_version "aAaLEVNM" "cloth-config-11.0.99-forge.jar"
+          download_modrinth_version "B7tw4g49" "otyacraftengine-forge-3.7.0-alpha.2.jar"
+          download_modrinth_version "1MKTLiiG" "architectury-9.2.14-forge.jar"
+          download_modrinth_version "vYutIurF" "iammusicplayer-forge-3.22.0-alpha.5.jar"
+
+      - name: Install virtual-display and input tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xdotool imagemagick x11-utils libgl1-mesa-dri mesa-vulkan-drivers
+
+      - name: Set up Java 25 for HeadlessMC
+        id: hmc-java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up HeadlessMC
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p HeadlessMC run
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/3arthqu4ke/headlessmc/releases/download/3.0.0-RC9/headlessmc.jar \
+            -o headlessmc.jar
+          printf '%s\n' \
+            "hmc.java.versions=$JAVA_HOME" \
+            "hmc.files.game=$PWD/run" \
+            "hmc.files.game-for-each-version=false" \
+            "hmc.files.mc=$HOME/.minecraft" \
+            "hmc.jline.enabled=false" \
+            "hmc.launcher.crash-report-watcher=true" > HeadlessMC/config.properties
+          echo "HMC_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+
+      - name: Launch Forge and test window input
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xvfb-run -a -s "-screen 0 1600x900x24 +extension GLX +render -noreset" bash -lc '
+            set -euo pipefail
+            "$HMC_JAVA" -jar "$GITHUB_WORKSPACE/headlessmc.jar" version install forge 1.20.1
+            "$HMC_JAVA" -jar "$GITHUB_WORKSPACE/headlessmc.jar" launch --offline --jvm "-Djava.awt.headless=false" forge 1.20.1 > "$GITHUB_WORKSPACE/artifacts/headlessmc-launch.log" 2>&1 &
+            game_pid=$!
+            echo "$game_pid" > "$GITHUB_WORKSPACE/artifacts/launcher.pid"
+            window=""
+            for attempt in $(seq 1 180); do
+              window="$(xdotool search --onlyvisible --name "Minecraft" 2>/dev/null | head -n 1 || true)"
+              if [ -n "$window" ]; then break; fi
+              if ! kill -0 "$game_pid" 2>/dev/null; then
+                echo "HeadlessMC exited before a Minecraft window appeared."
+                exit 1
+              fi
+              sleep 2
+            done
+            if [ -z "$window" ]; then
+              echo "Timed out waiting for the Minecraft window."
+              exit 1
+            fi
+            echo "Minecraft window id: $window" | tee "$GITHUB_WORKSPACE/artifacts/window-probe.txt"
+            xdotool getwindowname "$window" | tee -a "$GITHUB_WORKSPACE/artifacts/window-probe.txt"
+            xdotool getwindowgeometry "$window" | tee -a "$GITHUB_WORKSPACE/artifacts/window-probe.txt"
+            xdotool windowactivate --sync "$window"
+            sleep 8
+            import -window root "$GITHUB_WORKSPACE/artifacts/minecraft-before-input.png"
+            xdotool key --clearmodifiers Escape
+            sleep 2
+            xdotool key --clearmodifiers Return
+            sleep 2
+            import -window root "$GITHUB_WORKSPACE/artifacts/minecraft-after-input.png"
+            xdotool key --clearmodifiers alt+F4 || true
+            for attempt in $(seq 1 30); do
+              kill -0 "$game_pid" 2>/dev/null || break
+              sleep 1
+            done
+            kill "$game_pid" 2>/dev/null || true
+          '
+
+      - name: Upload GUI probe artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pautina-forge-gui-probe
+          path: |
+            artifacts/**
+            run/logs/**
+            run/crash-reports/**
+          if-no-files-found: ignore
+          retention-days: 7
