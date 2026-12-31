@@ -8,17 +8,17 @@ Build a repeatable workflow to compile the mod, run automated checks, collect sa
 
 ## Current status
 
-This repository is an initial project scaffold. The planned infrastructure is not deployed yet.
+The repository scaffold and the first GitHub Actions checks are in place. A manual Forge 1.20.1 client smoke-test workflow has been added, but it has **not yet been run**.
 
 This repository is public. Never commit passwords, tokens, private server addresses, personal data, or other secrets.
 
-## Planned components
+## Components
 
-1. GitHub repository — source code, documentation, and workflow definitions.
-2. GitHub Actions — builds and repeatable CI checks.
-3. Separate test server — isolated from production.
-4. Dedicated Forge 1.20.1 test client — for in-game checks, if a reliable runner can be provisioned.
-5. Sanitized reports — logs and build artifacts with secrets redacted.
+1. **GitHub repository** — source references, documentation, and workflow definitions.
+2. **GitHub Actions** — builds, validation, and temporary on-demand test runners.
+3. **Forge client runner** — HeadlessMC and MC-Runtime-Test are configured for an initial Forge 1.20.1 boot/single-player smoke test.
+4. **Separate test server** — isolated from production; connection and lifecycle control are not configured yet.
+5. **Reports** — build logs and test diagnostics, with secrets redacted before publication.
 
 ## Security principles
 
@@ -30,13 +30,13 @@ This repository is public. Never commit passwords, tokens, private server addres
 
 ## Milestones
 
-- [ ] Establish repository structure and documentation.
-- [ ] Add a minimal build and validation workflow.
-- [ ] Confirm runner limits and supported runtime.
-- [ ] Connect the separate test server using least-privilege access.
-- [ ] Evaluate persistent or on-demand Forge client options.
-- [ ] Add automated tests and sanitized reporting.
+- [x] Establish repository structure and initial documentation.
+- [x] Add a minimal repository validation workflow.
+- [x] Select an on-demand Forge 1.20.1 runner and add a manual smoke-test workflow.
+- [ ] Execute the Forge client smoke test successfully.
+- [ ] Connect the test client to the separate test server.
+- [ ] Add targeted GUI, synchronization, and audio checks with sanitized reporting.
 
 ## Limitations
 
-GitHub Actions runners are temporary. Do not assume they provide a persistent, fully interactive Minecraft client. Full in-game testing requires a compatible client environment and reliable server access.
+GitHub Actions runners are temporary. The current Forge client workflow boots the mod in a temporary single-player test scenario; it does not yet join the external test server, operate the Music For All GUI, or verify streamed audio. The next integration step needs a Forge 1.20.1-compatible test-control component and a secure way to provide the server endpoint.
