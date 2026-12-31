@@ -73,6 +73,36 @@ jobs:
           echo "Staged mod JARs:"
           ls -lh run/mods
 
+      - name: Download required Forge runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          download_modrinth_version() {
+            local version_id="$1"
+            local output_name="$2"
+            local version_json
+            local download_url
+
+            version_json="$(curl --fail --silent --show-error --location --retry 3 \
+              "https://api.modrinth.com/v2/version/${version_id}")"
+            download_url="$(printf '%s' "$version_json" | jq -er \
+              '[.files[] | select(.primary == true)][0].url')"
+            curl --fail --show-error --location --retry 3 \
+              "$download_url" -o "run/mods/${output_name}"
+            test -s "run/mods/${output_name}"
+          }
+
+          # Versions are pinned to known Forge 1.20.1-compatible releases.
+          download_modrinth_version "aAaLEVNM" "cloth-config-11.0.99-forge.jar"
+          download_modrinth_version "B7tw4g49" "otyacraftengine-forge-3.7.0-alpha.2.jar"
+          download_modrinth_version "1MKTLiiG" "architectury-9.2.14-forge.jar"
+          download_modrinth_version "vYutIurF" "iammusicplayer-forge-3.22.0-alpha.5.jar"
+
+          echo "Complete Forge mod set:"
+          ls -lh run/mods
+          test "$(find run/mods -maxdepth 1 -type f -name '*.jar' | wc -l)" -ge 5
+
       - name: Launch Forge 1.20.1 with MC-Runtime-Test
         # MC-Runtime-Test 5.1.0, pinned to its immutable Git commit.
         uses: headlesshq/mc-runtime-test@1b891c928eeadfcff3009fbb169b11e15bfd29b5
