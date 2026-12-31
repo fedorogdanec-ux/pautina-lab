@@ -8,7 +8,7 @@ Build a repeatable workflow to compile the mod, run automated checks, collect sa
 
 ## Current status
 
-The repository scaffold and validation workflow are in place. The Forge 1.20.1 workflow has successfully built Music For All and loaded it alongside all four declared dependencies. The latest client attempt exposed a harmless missing-resource-metadata warning that MC-Runtime-Test mistakes for a fatal screen; the workflow now adds test-only metadata to the CI copy of the JAR. A new run is pending.
+The repository scaffold and validation workflow are in place. The Forge 1.20.1 client smoke test now succeeds: Music For All and its four required dependencies load, and MC-Runtime-Test reaches the single-player world and GameTest stage. No GameTest functions are registered yet. The workflow adds pack metadata only to the temporary CI copy of the JAR to avoid a known harmless Forge warning.
 
 This repository is public. Never commit passwords, tokens, private server addresses, personal data, or other secrets.
 
@@ -33,10 +33,10 @@ This repository is public. Never commit passwords, tokens, private server addres
 - [x] Establish repository structure and initial documentation.
 - [x] Add a minimal repository validation workflow.
 - [x] Select an on-demand Forge 1.20.1 runner and add a manual smoke-test workflow.
-- [ ] Complete a Forge client smoke test after suppressing the known resource-metadata warning in the CI-only mod copy.
+- [x] Complete a Forge 1.20.1 client startup smoke test in GitHub Actions.
 - [ ] Connect the test client to the separate test server.
 - [ ] Add targeted GUI, synchronization, and audio checks with sanitized reporting.
 
 ## Limitations
 
-GitHub Actions runners are temporary. The current Forge client workflow boots the mod in a temporary single-player test scenario; it does not yet join the external test server, operate the Music For All GUI, or verify streamed audio. The next integration step needs a Forge 1.20.1-compatible test-control component and a secure way to provide the server endpoint.
+GitHub Actions runners are temporary. The current Forge client workflow boots the mod in a temporary single-player test scenario; it does not yet join the external test server, operate the Music For All GUI, or verify streamed audio. The GitHub runner has no audio device, so Minecraft disables sound output in this environment. The next integration step needs a Forge 1.20.1-compatible test-control component and a secure way to provide the server endpoint.
