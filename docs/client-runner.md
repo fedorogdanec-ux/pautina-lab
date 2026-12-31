@@ -9,6 +9,7 @@ The workflow uses:
 - Java 17 and Gradle 8.8 to build the current Music For All source archive.
 - The four required runtime mods, downloaded from pinned Modrinth version IDs: Cloth Config 11.0.99, Otyacraft Engine 3.7.0-alpha.2, Architectury API 9.2.14, and Iam Music Player 3.22.0-alpha.5.
 - HeadlessMC to install and launch Minecraft Forge 1.20.1 in CI.
+- A CI-only `pack.mcmeta` injection into the staged Music For All JAR. Forge 1.20.1 treats mod JARs as resource packs; without this file it raises a harmless `fml.modloading.brokenresources` warning screen, which MC-Runtime-Test currently treats as fatal. The injection changes only the copied test JAR, not the source archive or original build output.
 - MC-Runtime-Test to start the client in a virtual display, load the mod, enter a temporary single-player world, and exit after its smoke check.
 - GitHub Actions artifacts for available diagnostics.
 
@@ -25,9 +26,11 @@ The workflow is manual by design. It does not keep a machine running between tes
 
 ## First-run finding
 
-The first run successfully built Music For All and staged the JAR, but Forge rejected the client launch because the four mandatory runtime mods were not present in `run/mods`. The workflow now downloads pinned compatible files for those dependencies before launching the client. The follow-up run must pass before the client environment can be considered validated.
+The first run built Music For All but Forge rejected startup because the four required libraries were missing. The next run downloaded the pinned library versions; the crash report then confirmed that Music For All and all four dependencies reached Forge's `DONE` state.
 
-The log also showed an expected authentication warning from the offline test identity; the client proceeded to mod loading. The fatal error in that first run was the missing dependency set, not the authentication warning.
+That second run stopped because Forge displayed a warning screen for the mod JAR's missing `pack.mcmeta`. The `latest.log` line was `Missing metadata in pack mod:musicforall`. Forge 1.20.1 raises a `fml.modloading.brokenresources` warning for this condition, and MC-Runtime-Test currently treats any Forge `ErrorScreen` subclass—including this warning screen—as fatal. The workflow now adds a minimal valid 1.20.1 resource-pack metadata file to the CI copy of Music For All only. It does not alter the source archive or original compiled JAR.
+
+The second run also had no host audio device: OpenAL failed to open an output device and Minecraft disabled sounds/music. That is separate from the Forge warning screen. Actual audio-path testing will need a virtual audio backend or capture sink; a successful client boot alone will not prove audible playback.
 
 ## What this proves
 
