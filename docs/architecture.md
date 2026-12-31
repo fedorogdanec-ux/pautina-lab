@@ -14,7 +14,7 @@ GitHub stores documentation and workflow definitions. GitHub Actions performs bu
 
 The manual workflow `.github/workflows/forge-client-smoke.yml` builds the current Music For All source archive and launches a Forge 1.20.1 client with HeadlessMC and MC-Runtime-Test.
 
-The current scenario is a client boot/load check in a temporary single-player world. The workflow builds the mod and stages its four required runtime libraries. A second attempt confirmed that every required mod reached Forge's `DONE` state, but MC-Runtime-Test stopped when Forge displayed a loading warning for the mod JAR's missing `pack.mcmeta`. The workflow now adds resource-pack metadata only to the temporary CI copy of the built JAR; the source archive and original build output are not changed. The runner is temporary and exists only while the Actions job is active.
+The current scenario is a client boot/load check in a temporary single-player world. The workflow builds the mod and stages its four required runtime libraries. The successful run confirmed that Forge loaded Music For All and all dependencies, MC-Runtime-Test joined the single-player world, and execution reached the GameTest stage (`TestFunctions: []`, so no registered mod tests ran). A CI-only `pack.mcmeta` is added to the temporary copy of the built JAR to avoid Forge's harmless missing-resource warning; the source archive and original build output are not changed. The runner is temporary and exists only while the Actions job is active. The runner has no audio device, so Minecraft currently disables sounds/music; this is not an audio-playback test.
 
 ### 3. Test server
 
@@ -32,9 +32,10 @@ The next client-side component must be compatible with Forge 1.20.1 and provide 
 | Project documentation | Initial architecture and security notes |
 | Repository validation | Workflow added; first run succeeded |
 | Mod build in Pautina Lab | Successful in the client smoke workflow |
-| Forge 1.20.1 client smoke test | Mod and all dependencies loaded (`DONE`); MC-Runtime-Test stopped on Forge's resource warning screen. CI-only pack metadata fix added; next run pending |
+| Forge 1.20.1 client smoke test | Successful: mod and dependencies loaded; client entered a single-player world and reached GameTest stage; no tests registered yet |
 | Test server integration | Not configured |
-| GUI and audio automation | Not implemented |
+| GUI automation | Not implemented |
+| Audio playback verification | Not implemented; runner has no audio device |
 | Automated multiplayer tests | Not implemented |
 
 ## Design rules
