@@ -73,6 +73,32 @@ jobs:
           echo "Staged mod JARs:"
           ls -lh run/mods
 
+      - name: Add test-only resource-pack metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mfa_jar="$(find run/mods -maxdepth 1 -type f -name 'musicforall*.jar' -print -quit)"
+          if [ -z "$mfa_jar" ]; then
+            echo "Music For All runtime JAR was not staged." >&2
+            exit 1
+          fi
+
+          # Forge 1.20.1 raises a harmless broken-resource warning when a mod
+          # JAR has no pack.mcmeta. MC-Runtime-Test treats Forge's warning
+          # screen as a fatal ErrorScreen. Add metadata only to this CI copy.
+          mkdir -p /tmp/mfa-pack-metadata
+          cat > /tmp/mfa-pack-metadata/pack.mcmeta <<'EOF'
+          {
+            "pack": {
+              "pack_format": 15,
+              "description": "Music For All test resources"
+            }
+          }
+          EOF
+          jar uf "$mfa_jar" -C /tmp/mfa-pack-metadata pack.mcmeta
+          jar tf "$mfa_jar" | grep -Fx pack.mcmeta
+          echo "Added pack.mcmeta to CI test copy only: $mfa_jar"
+
       - name: Download required Forge runtime dependencies
         shell: bash
         run: |
