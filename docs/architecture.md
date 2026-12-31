@@ -4,34 +4,38 @@
 
 Pautina Lab is the automation workspace for repeatable testing of the Music For All mod for Minecraft Forge 1.20.1.
 
-## Planned layers
+## Layers
 
 ### 1. Repository and CI
 
-GitHub stores source, documentation, and workflow definitions. GitHub Actions performs lightweight validation and, later, builds and automated checks.
+GitHub stores documentation and workflow definitions. GitHub Actions performs builds and repeatable validation. The repository is public, so everything committed here must be safe for anyone to read.
 
-### 2. Test server
+### 2. On-demand Forge client
 
-A separate Minecraft test server is the target environment. It must remain isolated from any production world or server. Server lifecycle control and log retrieval are not configured yet.
+The manual workflow `.github/workflows/forge-client-smoke.yml` builds the current Music For All source archive and launches a Forge 1.20.1 client with HeadlessMC and MC-Runtime-Test.
 
-### 3. Test client
+The current scenario is a client boot/load check in a temporary single-player world. It is not yet a multiplayer integration test. The runner is temporary and exists only while the Actions job is active.
 
-A dedicated Forge 1.20.1 client is intended to join the test server and exercise the mod's in-game interface. A compatible persistent or on-demand runner has not yet been selected.
+### 3. Test server
 
-### 4. Results
+A separate Minecraft test server is the intended multiplayer target. It must remain isolated from any production world or server. Server lifecycle control, endpoint configuration, and log retrieval are not configured yet.
 
-Test output should be collected as build artifacts and concise reports. Logs must be sanitized before publication or upload.
+### 4. Test control and results
+
+The next client-side component must be compatible with Forge 1.20.1 and provide controlled actions, state inspection, and machine-readable test results. Test output should be collected as concise reports and artifacts. Logs must be sanitized before publication or upload.
 
 ## Current implementation status
 
 | Component | Status |
 | --- | --- |
-| GitHub repository | Created |
-| Project documentation | Initial scaffold |
-| GitHub Actions validation | Initial workflow |
+| GitHub repository | Created; public |
+| Project documentation | Initial architecture and security notes |
+| Repository validation | Workflow added; first run succeeded |
+| Mod build in Pautina Lab | Configured in client smoke workflow; not yet executed there |
+| Forge 1.20.1 client smoke test | Workflow added; awaiting first run |
 | Test server integration | Not configured |
-| Forge test client | Not provisioned |
-| Automated in-game tests | Not implemented |
+| GUI and audio automation | Not implemented |
+| Automated multiplayer tests | Not implemented |
 
 ## Design rules
 
